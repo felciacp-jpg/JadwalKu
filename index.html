@@ -1,44 +1,640 @@
-# JadwalKu
-Notifikasi
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>JADWALKU - Aplikasi Penyusunan Jadwal Sekolah</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #eef2f6;
+        }
+        /* Custom scrollbar halus di dalam mockup HP */
+        .phone-scroll::-webkit-scrollbar {
+            width: 4px;
+        }
+        .phone-scroll::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        .phone-scroll::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 9999px;
+        }
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex items-center justify-center p-0 sm:p-4 text-slate-900 antialiased">
 
-MENU JADWALKU
-Pengguna Aktif
-Felcia
-🏠 Beranda 📅 Kelola Jadwal Lengkap 🔄 Reset Jadwal Contoh
-Keluar (Logout)
-📅
-JADWALKU
-Susun dan pantau jadwal pelajaran sekolahmu dengan rapi dan mudah.
-Username
-Password
-Masuk
-Tips: Langsung klik "Masuk" untuk masuk sebagai Felcia.
-JADWALKU
-Siswa
-Halo, Felcia! 👋
-Jadwal Hari Ini
-Senin, 8 Oktober
-Geser panah untuk cek hari lain
+    <!-- Bingkai Mockup Smartphone (Full-screen di HP, Mockup Rapi di Desktop) -->
+    <div class="w-full sm:w-[400px] h-screen sm:h-[812px] bg-white sm:rounded-[38px] sm:border-[8px] sm:border-slate-900 sm:shadow-2xl relative overflow-hidden flex flex-col">
 
-[ Lihat Jadwal Lengkap ]
-🏠 Home 📅 Jadwal
-JADWAL PELAJARAN
-Tambah
+        <!-- Toast Notifikasi -->
+        <div id="toast-box" class="absolute top-16 left-1/2 -translate-x-1/2 z-50 pointer-events-none transition-all duration-300 opacity-0 -translate-y-2 w-11/12 max-w-[320px]">
+            <div id="toast-content" class="bg-slate-900 text-white text-xs font-semibold px-4 py-2.5 rounded-xl shadow-lg text-center">
+                Notifikasi
+            </div>
+        </div>
 
-Hari Senin
-0 Mapel
+        <!-- ==================== SIDEBAR / DRAWER MENU ==================== -->
+        <div id="drawer-backdrop" onclick="toggleDrawer(false)" class="fixed sm:absolute inset-0 bg-slate-900/50 backdrop-blur-[1px] z-40 hidden transition-opacity"></div>
+        <aside id="app-drawer" class="fixed sm:absolute top-0 left-0 bottom-0 w-64 bg-white border-r-2 border-slate-900 z-50 transform -translate-x-full transition-transform duration-200 flex flex-col justify-between p-5">
+            <div>
+                <div class="flex items-center justify-between border-b-2 border-slate-900 pb-4">
+                    <span class="font-extrabold tracking-wider text-base">MENU JADWALKU</span>
+                    <button onclick="toggleDrawer(false)" class="p-1.5 rounded-lg hover:bg-slate-100">
+                        <i data-lucide="x" class="w-5 h-5"></i>
+                    </button>
+                </div>
 
-🏠 Home 📅 Jadwal
-Tambah Mata Pelajaran
-Hari
-                            Senin
-                            Selasa
-                            Rabu
-                            Kamis
-                            Jumat
-                            Sabtu
-                        
-Jam Mulai (Format 24 Jam)
-Nama Mata Pelajaran
-Keterangan / Ruang (Opsional)
-Batal Simpan
+                <!-- Profil Pengguna di Drawer -->
+                <div class="mt-5 p-3.5 bg-slate-50 border-2 border-slate-900 rounded-xl">
+                    <p class="text-[11px] font-semibold uppercase text-slate-500">Pengguna Aktif</p>
+                    <p id="drawer-username" class="font-bold text-base text-slate-900 mt-0.5">Felcia</p>
+                </div>
+
+                <!-- Navigasi Cepat -->
+                <nav class="mt-6 space-y-2">
+                    <button onclick="navigateTo('beranda'); toggleDrawer(false);" class="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl font-semibold text-sm hover:bg-slate-100 text-left transition">
+                        <span>🏠</span> Beranda
+                    </button>
+                    <button onclick="navigateTo('jadwal'); toggleDrawer(false);" class="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl font-semibold text-sm hover:bg-slate-100 text-left transition">
+                        <span>📅</span> Kelola Jadwal Lengkap
+                    </button>
+                    <button onclick="resetDefaultData(); toggleDrawer(false);" class="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl font-semibold text-sm text-amber-700 hover:bg-amber-50 text-left transition">
+                        <span>🔄</span> Reset Jadwal Contoh
+                    </button>
+                </nav>
+            </div>
+
+            <button onclick="logoutUser()" class="w-full flex items-center justify-center gap-2 py-3 border-2 border-slate-900 rounded-xl font-bold text-sm text-rose-600 hover:bg-rose-50 transition">
+                <i data-lucide="log-out" class="w-4 h-4"></i> Keluar (Logout)
+            </button>
+        </aside>
+
+        <!-- ==================== HALAMAN 1: LOGIN ==================== -->
+        <section id="page-login" class="flex-1 flex flex-col justify-between p-6 bg-white overflow-y-auto phone-scroll">
+            <div class="mt-8">
+                <!-- Logo / Ikon Minimalis -->
+                <div class="w-14 h-14 border-2 border-slate-900 rounded-2xl flex items-center justify-center shadow-[4px_4px_0px_#0f172a] bg-slate-50">
+                    <span class="text-2xl">📅</span>
+                </div>
+
+                <h1 class="mt-6 text-3xl font-extrabold tracking-tight text-slate-900">JADWALKU</h1>
+                <p class="mt-1.5 text-sm text-slate-600 font-medium">Susun dan pantau jadwal pelajaran sekolahmu dengan rapi dan mudah.</p>
+
+                <!-- Form Login -->
+                <form onsubmit="handleLogin(event)" class="mt-8 space-y-4">
+                    <div>
+                        <label for="login-username" class="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">Username</label>
+                        <input type="text" id="login-username" placeholder="Felcia" class="w-full px-4 py-3 border-2 border-slate-900 rounded-xl text-sm font-semibold text-slate-900 placeholder:text-slate-400 focus:outline-none focus:bg-slate-50 transition">
+                    </div>
+
+                    <div>
+                        <label for="login-password" class="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">Password</label>
+                        <input type="password" id="login-password" placeholder="••••••••" class="w-full px-4 py-3 border-2 border-slate-900 rounded-xl text-sm font-semibold text-slate-900 placeholder:text-slate-400 focus:outline-none focus:bg-slate-50 transition">
+                    </div>
+
+                    <div class="pt-3">
+                        <button type="submit" class="w-full py-3.5 bg-slate-900 hover:bg-slate-800 active:translate-y-0.5 text-white font-bold text-sm rounded-xl border-2 border-slate-900 shadow-[4px_4px_0px_#94a3b8] transition">
+                            Masuk
+                        </button>
+                    </div>
+                </form>
+            </div>
+
+            <div class="text-center pb-2">
+                <p class="text-[11px] text-slate-400 font-medium">Tips: Langsung klik "Masuk" untuk masuk sebagai Felcia.</p>
+            </div>
+        </section>
+
+        <!-- ==================== HALAMAN 2: BERANDA ==================== -->
+        <section id="page-beranda" class="hidden flex-1 flex flex-col bg-white overflow-hidden">
+            <!-- Header Bar Wireframe Style -->
+            <header class="px-5 py-4 border-b-2 border-slate-900 flex items-center justify-between bg-white shrink-0">
+                <div class="flex items-center gap-3">
+                    <button onclick="toggleDrawer(true)" aria-label="Buka Menu" class="p-1.5 -ml-1.5 rounded-lg hover:bg-slate-100 active:bg-slate-200 transition">
+                        <i data-lucide="menu" class="w-6 h-6 text-slate-900 stroke-[2.5]"></i>
+                    </button>
+                    <h1 class="font-extrabold text-lg tracking-wider text-slate-900 uppercase">JADWALKU</h1>
+                </div>
+                <span class="text-xs font-bold px-2.5 py-1 bg-slate-100 border border-slate-300 rounded-lg text-slate-700">Siswa</span>
+            </header>
+
+            <!-- Konten Utama Beranda -->
+            <div class="flex-1 overflow-y-auto phone-scroll p-5 space-y-5">
+                <!-- Sapaan Personal -->
+                <div>
+                    <h2 class="text-2xl font-extrabold text-slate-900 tracking-tight">
+                        Halo, <span id="greeting-name">Felcia</span>! 👋
+                    </h2>
+                    <p class="text-sm font-semibold text-slate-600 mt-1">Jadwal Hari Ini</p>
+                </div>
+
+                <!-- Kotak Penunjuk Hari & Tanggal (Bisa diganti hari) -->
+                <div class="border-2 border-slate-900 rounded-xl p-3.5 bg-slate-50 shadow-[3px_3px_0px_#0f172a] flex items-center justify-between">
+                    <button onclick="changeHomeDay(-1)" title="Hari Sebelumnya" class="p-1.5 hover:bg-slate-200 rounded-lg transition">
+                        <i data-lucide="chevron-left" class="w-5 h-5 text-slate-900"></i>
+                    </button>
+                    <div class="text-center">
+                        <p id="home-date-display" class="font-bold text-base text-slate-900 tracking-tight">Senin, 8 Oktober</p>
+                        <p class="text-[11px] font-medium text-slate-500 mt-0.5">Geser panah untuk cek hari lain</p>
+                    </div>
+                    <button onclick="changeHomeDay(1)" title="Hari Berikutnya" class="p-1.5 hover:bg-slate-200 rounded-lg transition">
+                        <i data-lucide="chevron-right" class="w-5 h-5 text-slate-900"></i>
+                    </button>
+                </div>
+
+                <!-- Daftar Mata Pelajaran Hari Ini -->
+                <div class="pt-1">
+                    <div id="home-schedule-list" class="space-y-2.5">
+                        <!-- Diisi otomatis oleh JavaScript -->
+                    </div>
+                </div>
+
+                <!-- Tombol Utama: [ Lihat Jadwal Lengkap ] -->
+                <div class="pt-2">
+                    <button onclick="navigateTo('jadwal')" class="w-full py-3.5 px-4 bg-white hover:bg-slate-900 text-slate-900 hover:text-white border-2 border-slate-900 rounded-xl font-bold text-sm tracking-wide shadow-[3px_3px_0px_#0f172a] active:translate-y-0.5 transition flex items-center justify-center gap-2">
+                        <span>[ Lihat Jadwal Lengkap ]</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Bottom Navigation Bar -->
+            <nav class="border-t-2 border-slate-900 bg-white px-6 py-2.5 flex items-center justify-around shrink-0">
+                <button onclick="navigateTo('beranda')" class="flex items-center gap-2 px-4 py-2 rounded-xl bg-slate-900 text-white font-bold text-sm transition">
+                    <span>🏠</span> <span>Home</span>
+                </button>
+                <button onclick="navigateTo('jadwal')" class="flex items-center gap-2 px-4 py-2 rounded-xl text-slate-600 hover:bg-slate-100 font-bold text-sm transition">
+                    <span>📅</span> <span>Jadwal</span>
+                </button>
+            </nav>
+        </section>
+
+        <!-- ==================== HALAMAN 3: JADWAL PELAJARAN LENGKAP ==================== -->
+        <section id="page-jadwal" class="hidden flex-1 flex flex-col bg-white overflow-hidden">
+            <!-- Header Bar Halaman 3 -->
+            <header class="px-5 py-4 border-b-2 border-slate-900 flex items-center justify-between bg-white shrink-0">
+                <div class="flex items-center gap-3">
+                    <button onclick="navigateTo('beranda')" aria-label="Kembali ke Beranda" class="p-1.5 -ml-1.5 rounded-lg hover:bg-slate-100 active:bg-slate-200 transition">
+                        <i data-lucide="arrow-left" class="w-6 h-6 text-slate-900 stroke-[2.5]"></i>
+                    </button>
+                    <h1 class="font-extrabold text-base tracking-wider text-slate-900 uppercase">JADWAL PELAJARAN</h1>
+                </div>
+                <button onclick="openSubjectModal()" class="flex items-center gap-1 bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold px-3 py-2 rounded-xl transition">
+                    <i data-lucide="plus" class="w-4 h-4"></i> Tambah
+                </button>
+            </header>
+
+            <!-- Tab Pemilih Hari (Senin - Sabtu) -->
+            <div class="border-b-2 border-slate-200 bg-slate-50 px-3 py-2.5 shrink-0">
+                <div id="day-tabs-container" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+                    <!-- Tab hari dirender via JS -->
+                </div>
+            </div>
+
+            <!-- Daftar Jadwal Per Hari -->
+            <div class="flex-1 overflow-y-auto phone-scroll p-5 space-y-3">
+                <div class="flex items-center justify-between">
+                    <h3 id="selected-day-heading" class="font-extrabold text-base text-slate-900">Hari Senin</h3>
+                    <span id="selected-day-count" class="text-xs font-bold text-slate-500">0 Mapel</span>
+                </div>
+
+                <div id="full-schedule-list" class="space-y-3 pb-4">
+                    <!-- Item jadwal dirender via JS -->
+                </div>
+            </div>
+
+            <!-- Bottom Navigation Bar -->
+            <nav class="border-t-2 border-slate-900 bg-white px-6 py-2.5 flex items-center justify-around shrink-0">
+                <button onclick="navigateTo('beranda')" class="flex items-center gap-2 px-4 py-2 rounded-xl text-slate-600 hover:bg-slate-100 font-bold text-sm transition">
+                    <span>🏠</span> <span>Home</span>
+                </button>
+                <button onclick="navigateTo('jadwal')" class="flex items-center gap-2 px-4 py-2 rounded-xl bg-slate-900 text-white font-bold text-sm transition">
+                    <span>📅</span> <span>Jadwal</span>
+                </button>
+            </nav>
+        </section>
+
+        <!-- ==================== MODAL TAMBAH / EDIT MATA PELAJARAN ==================== -->
+        <div id="subject-modal" class="fixed sm:absolute inset-0 bg-slate-900/60 backdrop-blur-[1px] z-50 hidden flex items-end sm:items-center justify-center p-4">
+            <div class="bg-white border-2 border-slate-900 rounded-2xl w-full max-w-[350px] p-5 shadow-[6px_6px_0px_#0f172a] space-y-4">
+                <div class="flex items-center justify-between border-b-2 border-slate-100 pb-3">
+                    <h3 id="modal-form-title" class="font-extrabold text-base text-slate-900">Tambah Mata Pelajaran</h3>
+                    <button onclick="closeSubjectModal()" class="p-1 rounded-lg hover:bg-slate-100">
+                        <i data-lucide="x" class="w-5 h-5"></i>
+                    </button>
+                </div>
+
+                <form onsubmit="saveSubjectForm(event)" class="space-y-3.5">
+                    <input type="hidden" id="edit-subject-id">
+
+                    <div>
+                        <label class="block text-xs font-bold uppercase text-slate-700 mb-1">Hari</label>
+                        <select id="form-subject-day" class="w-full px-3.5 py-2.5 border-2 border-slate-900 rounded-xl text-sm font-semibold bg-slate-50 focus:outline-none">
+                            <option value="Senin">Senin</option>
+                            <option value="Selasa">Selasa</option>
+                            <option value="Rabu">Rabu</option>
+                            <option value="Kamis">Kamis</option>
+                            <option value="Jumat">Jumat</option>
+                            <option value="Sabtu">Sabtu</option>
+                        </select>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-bold uppercase text-slate-700 mb-1">Jam Mulai (Format 24 Jam)</label>
+                        <input type="time" id="form-subject-time" required value="07:00" class="w-full px-3.5 py-2.5 border-2 border-slate-900 rounded-xl text-sm font-semibold bg-white focus:outline-none">
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-bold uppercase text-slate-700 mb-1">Nama Mata Pelajaran</label>
+                        <input type="text" id="form-subject-name" required placeholder="Contoh: Matematika" class="w-full px-3.5 py-2.5 border-2 border-slate-900 rounded-xl text-sm font-semibold bg-white focus:outline-none">
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-bold uppercase text-slate-700 mb-1">Keterangan / Ruang (Opsional)</label>
+                        <input type="text" id="form-subject-note" placeholder="Contoh: Ruang 101 / Bu Siti" class="w-full px-3.5 py-2.5 border-2 border-slate-300 focus:border-slate-900 rounded-xl text-sm font-medium bg-white focus:outline-none">
+                    </div>
+
+                    <div class="pt-2 flex items-center gap-2">
+                        <button type="button" onclick="closeSubjectModal()" class="flex-1 py-2.5 border-2 border-slate-300 hover:border-slate-900 rounded-xl font-bold text-xs text-slate-700 transition">
+                            Batal
+                        </button>
+                        <button type="submit" class="flex-1 py-2.5 bg-slate-900 hover:bg-slate-800 text-white border-2 border-slate-900 rounded-xl font-bold text-xs transition">
+                            Simpan
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- ==================== JAVASCRIPT APPLICATION LOGIC ==================== -->
+    <script>
+        // Daftar Hari & Tanggal Referensi sesuai Wireframe
+        const DAYS_LIST = [
+            { day: 'Senin', dateLabel: 'Senin, 8 Oktober' },
+            { day: 'Selasa', dateLabel: 'Selasa, 9 Oktober' },
+            { day: 'Rabu', dateLabel: 'Rabu, 10 Oktober' },
+            { day: 'Kamis', dateLabel: 'Kamis, 11 Oktober' },
+            { day: 'Jumat', dateLabel: 'Jumat, 12 Oktober' },
+            { day: 'Sabtu', dateLabel: 'Sabtu, 13 Oktober' }
+        ];
+
+        // Data Awal sesuai Wireframe (Senin: 07.00 Matematika, 08.30 Fisika, 10.00 Bahasa Indonesia)
+        const DEFAULT_SCHEDULES = {
+            'Senin': [
+                { id: 's1', time: '07:00', name: 'Matematika', note: 'Ruang X-A' },
+                { id: 's2', time: '08:30', name: 'Fisika', note: 'Lab IPA' },
+                { id: 's3', time: '10:00', name: 'Bahasa Indonesia', note: 'Ruang X-A' }
+            ],
+            'Selasa': [
+                { id: 's4', time: '07:00', name: 'Bahasa Inggris', note: 'Ruang X-A' },
+                { id: 's5', time: '08:30', name: 'Kimia', note: 'Lab Kimia' },
+                { id: 's6', time: '10:00', name: 'Sejarah Indonesia', note: 'Ruang X-A' }
+            ],
+            'Rabu': [
+                { id: 's7', time: '07:00', name: 'Biologi', note: 'Ruang X-A' },
+                { id: 's8', time: '08:30', name: 'Informatika', note: 'Lab Komputer' },
+                { id: 's9', time: '10:15', name: 'Pendidikan Pancasila', note: 'Ruang X-A' }
+            ],
+            'Kamis': [
+                { id: 's10', time: '07:00', name: 'Matematika', note: 'Ruang X-A' },
+                { id: 's11', time: '08:30', name: 'Ekonomi', note: 'Ruang X-A' },
+                { id: 's12', time: '10:00', name: 'Seni Budaya', note: 'Ruang Seni' }
+            ],
+            'Jumat': [
+                { id: 's13', time: '07:00', name: 'Pendidikan Agama', note: 'Ruang X-A' },
+                { id: 's14', time: '08:30', name: 'PJOK / Olahraga', note: 'Lapangan Utama' }
+            ],
+            'Sabtu': [
+                { id: 's15', time: '08:00', name: 'Pramuka / Ekstrakurikuler', note: 'Aula Sekolah' }
+            ]
+        };
+
+        // State Aplikasi
+        let state = {
+            username: 'Felcia',
+            isLoggedIn: false,
+            homeDayIndex: 0, // 0 = Senin
+            selectedScheduleDay: 'Senin',
+            schedules: {}
+        };
+
+        // Inisialisasi Aplikasi
+        function initApp() {
+            const savedUser = localStorage.getItem('jadwalku_username');
+            const savedSchedules = localStorage.getItem('jadwalku_data');
+            const savedLogin = localStorage.getItem('jadwalku_loggedin');
+
+            if (savedUser) state.username = savedUser;
+            if (savedSchedules) {
+                try {
+                    state.schedules = JSON.parse(savedSchedules);
+                } catch (e) {
+                    state.schedules = JSON.parse(JSON.stringify(DEFAULT_SCHEDULES));
+                }
+            } else {
+                state.schedules = JSON.parse(JSON.stringify(DEFAULT_SCHEDULES));
+                saveSchedulesToStorage();
+            }
+
+            updateUserDisplay();
+            renderHomeSchedule();
+            renderFullSchedulePage();
+
+            if (savedLogin === 'true') {
+                navigateTo('beranda');
+            } else {
+                navigateTo('login');
+            }
+
+            lucide.createIcons();
+        }
+
+        function saveSchedulesToStorage() {
+            localStorage.setItem('jadwalku_data', JSON.stringify(state.schedules));
+        }
+
+        // Format waktu "07:00" menjadi "07.00" seperti di wireframe
+        function formatDotTime(timeStr) {
+            return timeStr ? timeStr.replace(':', '.') : '00.00';
+        }
+
+        // Navigasi Antar Halaman (Login, Beranda, Jadwal)
+        function navigateTo(pageName) {
+            ['login', 'beranda', 'jadwal'].forEach(p => {
+                document.getElementById(`page-${p}`).classList.add('hidden');
+            });
+            document.getElementById(`page-${pageName}`).classList.remove('hidden');
+
+            if (pageName === 'beranda') {
+                renderHomeSchedule();
+            } else if (pageName === 'jadwal') {
+                renderFullSchedulePage();
+            }
+            lucide.createIcons();
+        }
+
+        // --- LOGIKA HALAMAN 1: LOGIN ---
+        function handleLogin(e) {
+            e.preventDefault();
+            const inputName = document.getElementById('login-username').value.trim();
+            state.username = inputName || 'Felcia';
+            state.isLoggedIn = true;
+
+            localStorage.setItem('jadwalku_username', state.username);
+            localStorage.setItem('jadwalku_loggedin', 'true');
+
+            updateUserDisplay();
+            navigateTo('beranda');
+            showToast(`Selamat datang, ${state.username}!`);
+        }
+
+        function logoutUser() {
+            toggleDrawer(false);
+            state.isLoggedIn = false;
+            localStorage.setItem('jadwalku_loggedin', 'false');
+            document.getElementById('login-password').value = '';
+            navigateTo('login');
+            showToast('Berhasil keluar dari akun.');
+        }
+
+        function updateUserDisplay() {
+            document.getElementById('greeting-name').textContent = state.username;
+            document.getElementById('drawer-username').textContent = state.username;
+        }
+
+        // --- LOGIKA DRAWER ---
+        function toggleDrawer(open) {
+            const drawer = document.getElementById('app-drawer');
+            const backdrop = document.getElementById('drawer-backdrop');
+            if (open) {
+                backdrop.classList.remove('hidden');
+                drawer.classList.remove('-translate-x-full');
+            } else {
+                drawer.classList.add('-translate-x-full');
+                backdrop.classList.add('hidden');
+            }
+        }
+
+        // --- LOGIKA HALAMAN 2: BERANDA ---
+        function changeHomeDay(step) {
+            state.homeDayIndex = (state.homeDayIndex + step + DAYS_LIST.length) % DAYS_LIST.length;
+            state.selectedScheduleDay = DAYS_LIST[state.homeDayIndex].day;
+            renderHomeSchedule();
+        }
+
+        function renderHomeSchedule() {
+            const currentDayObj = DAYS_LIST[state.homeDayIndex];
+            document.getElementById('home-date-display').textContent = currentDayObj.dateLabel;
+
+            const listContainer = document.getElementById('home-schedule-list');
+            const daySubjects = [...(state.schedules[currentDayObj.day] || [])].sort((a, b) => a.time.localeCompare(b.time));
+
+            if (daySubjects.length === 0) {
+                listContainer.innerHTML = `
+                    <div class="p-6 border-2 border-dashed border-slate-300 rounded-xl text-center">
+                        <p class="text-sm font-bold text-slate-500">Tidak ada jadwal pelajaran</p>
+                        <p class="text-xs text-slate-400 mt-1">Klik "Lihat Jadwal Lengkap" untuk menambah.</p>
+                    </div>
+                `;
+                return;
+            }
+
+            listContainer.innerHTML = daySubjects.map(item => `
+                <div class="flex items-center gap-4 py-2.5 px-3.5 rounded-xl border border-slate-200 hover:border-slate-900 bg-white transition">
+                    <span class="font-mono font-bold text-sm text-slate-900 bg-slate-100 px-2.5 py-1 rounded-lg border border-slate-300 shrink-0">
+                        ${formatDotTime(item.time)}
+                    </span>
+                    <div class="min-w-0 flex-1">
+                        <p class="font-bold text-sm text-slate-900 truncate">${item.name}</p>
+                        ${item.note ? `<p class="text-[11px] text-slate-500 truncate">${item.note}</p>` : ''}
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        // --- LOGIKA HALAMAN 3: JADWAL PELAJARAN LENGKAP ---
+        function selectScheduleDay(dayName) {
+            state.selectedScheduleDay = dayName;
+            const foundIdx = DAYS_LIST.findIndex(d => d.day === dayName);
+            if (foundIdx !== -1) state.homeDayIndex = foundIdx;
+            renderFullSchedulePage();
+        }
+
+        function renderFullSchedulePage() {
+            // 1. Render Tab Hari
+            const tabsContainer = document.getElementById('day-tabs-container');
+            tabsContainer.innerHTML = DAYS_LIST.map(d => {
+                const isActive = d.day === state.selectedScheduleDay;
+                return `
+                    <button onclick="selectScheduleDay('${d.day}')" class="px-3.5 py-1.5 rounded-lg text-xs font-bold shrink-0 transition ${
+                        isActive
+                            ? 'bg-slate-900 text-white shadow-sm'
+                            : 'bg-white text-slate-600 border border-slate-300 hover:border-slate-900'
+                    }">
+                        ${d.day}
+                    </button>
+                `;
+            }).join('');
+
+            // 2. Render Daftar Pelajaran Hari Terpilih
+            const subjects = [...(state.schedules[state.selectedScheduleDay] || [])].sort((a, b) => a.time.localeCompare(b.time));
+            document.getElementById('selected-day-heading').textContent = `Hari ${state.selectedScheduleDay}`;
+            document.getElementById('selected-day-count').textContent = `${subjects.length} Mata Pelajaran`;
+
+            const listContainer = document.getElementById('full-schedule-list');
+            if (subjects.length === 0) {
+                listContainer.innerHTML = `
+                    <div class="p-8 border-2 border-dashed border-slate-300 rounded-2xl text-center space-y-2">
+                        <p class="text-sm font-bold text-slate-600">Belum ada jadwal di hari ${state.selectedScheduleDay}</p>
+                        <button onclick="openSubjectModal()" class="inline-flex items-center gap-1.5 text-xs font-bold bg-slate-900 text-white px-3.5 py-2 rounded-xl mt-2">
+                            <i data-lucide="plus" class="w-3.5 h-3.5"></i> Tambah Pelajaran
+                        </button>
+                    </div>
+                `;
+                lucide.createIcons();
+                return;
+            }
+
+            listContainer.innerHTML = subjects.map(item => `
+                <div class="p-3.5 border-2 border-slate-900 rounded-xl bg-white shadow-[3px_3px_0px_#0f172a] flex items-center justify-between gap-3">
+                    <div class="flex items-start gap-3 min-w-0">
+                        <span class="font-mono font-extrabold text-xs bg-slate-900 text-white px-2.5 py-1.5 rounded-lg shrink-0 mt-0.5">
+                            ${formatDotTime(item.time)}
+                        </span>
+                        <div class="min-w-0">
+                            <h4 class="font-bold text-sm text-slate-900 truncate">${item.name}</h4>
+                            <p class="text-xs text-slate-500 mt-0.5 truncate">${item.note || 'Tidak ada catatan ruang'}</p>
+                        </div>
+                    </div>
+
+                    <div class="flex items-center gap-1 shrink-0">
+                        <button onclick="openSubjectModal('${item.id}')" title="Edit" class="p-2 text-slate-600 hover:text-slate-900 hover:bg-slate-100 rounded-lg transition">
+                            <i data-lucide="pencil" class="w-4 h-4"></i>
+                        </button>
+                        <button onclick="deleteSubject('${item.id}')" title="Hapus" class="p-2 text-rose-500 hover:text-rose-700 hover:bg-rose-50 rounded-lg transition">
+                            <i data-lucide="trash-2" class="w-4 h-4"></i>
+                        </button>
+                    </div>
+                </div>
+            `).join('');
+
+            lucide.createIcons();
+        }
+
+        // --- LOGIKA MODAL TAMBAH / EDIT / HAPUS ---
+        function openSubjectModal(subjectId = null) {
+            const modal = document.getElementById('subject-modal');
+            const titleEl = document.getElementById('modal-form-title');
+            const idInput = document.getElementById('edit-subject-id');
+            const daySelect = document.getElementById('form-subject-day');
+            const timeInput = document.getElementById('form-subject-time');
+            const nameInput = document.getElementById('form-subject-name');
+            const noteInput = document.getElementById('form-subject-note');
+
+            daySelect.value = state.selectedScheduleDay;
+
+            if (subjectId) {
+                const existing = (state.schedules[state.selectedScheduleDay] || []).find(s => s.id === subjectId);
+                if (existing) {
+                    titleEl.textContent = 'Edit Mata Pelajaran';
+                    idInput.value = existing.id;
+                    timeInput.value = existing.time;
+                    nameInput.value = existing.name;
+                    noteInput.value = existing.note || '';
+                }
+            } else {
+                titleEl.textContent = 'Tambah Mata Pelajaran';
+                idInput.value = '';
+                timeInput.value = '07:00';
+                nameInput.value = '';
+                noteInput.value = '';
+            }
+
+            modal.classList.remove('hidden');
+            setTimeout(() => nameInput.focus(), 100);
+        }
+
+        function closeSubjectModal() {
+            document.getElementById('subject-modal').classList.add('hidden');
+        }
+
+        function saveSubjectForm(e) {
+            e.preventDefault();
+            const editId = document.getElementById('edit-subject-id').value;
+            const targetDay = document.getElementById('form-subject-day').value;
+            const time = document.getElementById('form-subject-time').value;
+            const name = document.getElementById('form-subject-name').value.trim();
+            const note = document.getElementById('form-subject-note').value.trim();
+
+            if (!state.schedules[targetDay]) state.schedules[targetDay] = [];
+
+            if (editId) {
+                // Hapus dari hari lama jika hari dipindahkan
+                state.schedules[state.selectedScheduleDay] = (state.schedules[state.selectedScheduleDay] || []).filter(s => s.id !== editId);
+                state.schedules[targetDay].push({ id: editId, time, name, note });
+                showToast('Jadwal berhasil diperbarui!');
+            } else {
+                state.schedules[targetDay].push({
+                    id: 'sub_' + Date.now(),
+                    time,
+                    name,
+                    note
+                });
+                showToast('Mata pelajaran ditambahkan!');
+            }
+
+            state.selectedScheduleDay = targetDay;
+            saveSchedulesToStorage();
+            closeSubjectModal();
+            renderFullSchedulePage();
+            renderHomeSchedule();
+        }
+
+        function deleteSubject(subjectId) {
+            state.schedules[state.selectedScheduleDay] = (state.schedules[state.selectedScheduleDay] || []).filter(s => s.id !== subjectId);
+            saveSchedulesToStorage();
+            renderFullSchedulePage();
+            renderHomeSchedule();
+            showToast('Mata pelajaran dihapus.');
+        }
+
+        function resetDefaultData() {
+            state.schedules = JSON.parse(JSON.stringify(DEFAULT_SCHEDULES));
+            saveSchedulesToStorage();
+            renderHomeSchedule();
+            renderFullSchedulePage();
+            showToast('Jadwal dikembalikan ke contoh awal.');
+        }
+
+        // Helper Toast Notifikasi
+        let toastTimeout;
+        function showToast(msg) {
+            const box = document.getElementById('toast-box');
+            const content = document.getElementById('toast-content');
+            content.textContent = msg;
+            box.classList.remove('opacity-0', '-translate-y-2');
+            clearTimeout(toastTimeout);
+            toastTimeout = setTimeout(() => {
+                box.classList.add('opacity-0', '-translate-y-2');
+            }, 2500);
+        }
+
+        window.addEventListener('DOMContentLoaded', initApp);
+    </script>
+</body>
+</html>
